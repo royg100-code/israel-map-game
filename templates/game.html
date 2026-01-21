@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>משחק מפת ישראל</title>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+    <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        #map_9fb67a21f30d7efd2c597a58896898dd {
+            position: relative;
+            width: 100.0%;
+            height: 100.0%;
+            left: 0.0%;
+            top: 0.0%;
+        }
+        .leaflet-container { 
+            font-size: 1rem; 
+        }
+        /* הסתרת כל הטקסט והשמות על המפה */
+        .leaflet-container .leaflet-tile-pane {
+            filter: contrast(1.1) brightness(1.05);
+        }
+        /* הסתרת כל הטקסט דרך overlay - מונע הצגת שמות */
+        .leaflet-container .leaflet-tile-container {
+            image-rendering: -webkit-optimize-contrast;
+        }
+        #map {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            left: 0;
+        }
+        .game-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            min-width: 220px;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+        }
+        .btn-check-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-check-score:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        .btn-check-score:active {
+            transform: translateY(-1px);
+        }
+        .username-display {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .username-display strong {
+            color: #667eea;
+        }
+        .game-links {
+            margin-top: 10px;
+            text-align: center;
+        }
+        .game-links a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 12px;
+            margin: 0 5px;
+        }
+        .game-links a:hover {
+            text-decoration: underline;
+        }
+        .score-modal .modal-content {
+            border-radius: 20px;
+            border: none;
+        }
+        .score-modal .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px 20px 0 0;
+            border: none;
+        }
+        .score-modal .modal-body {
+            padding: 30px;
+        }
+        .score-summary {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .total-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+        .score-details {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        .city-score {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 8px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .city-score.good {
+            background: #d4edda;
+        }
+        .city-score.ok {
+            background: #fff3cd;
+        }
+        .city-score.bad {
+            background: #f8d7da;
+        }
+        .score-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: white;
+        }
+        .score-badge.excellent { background: #28a745; }
+        .score-badge.good { background: #17a2b8; }
+        .score-badge.ok { background: #ffc107; color: #333; }
+        .score-badge.bad { background: #dc3545; }
+        @keyframes pulse {
+            0% { 
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7);
+            }
+            50% { 
+                transform: scale(1.15);
+                box-shadow: 0 0 0 10px rgba(40, 167, 69, 0);
+            }
+            100% { 
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
+            }
+        }
+        .pulse-animation {
+            animation: pulse 1s ease-in-out infinite;
+        }
+        .pulse-animation img {
+            filter: drop-shadow(0 0 8px rgba(40, 167, 69, 0.8));
+        }
+        .perfect-popup {
+            position: fixed !important;
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) scale(0) !important;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%) !important;
+            color: #333 !important;
+            padding: 30px 50px !important;
+            border-radius: 20px !important;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5) !important;
+            z-index: 99999 !important;
+            font-size: 36px !important;
+            font-weight: bold !important;
+            text-align: center !important;
+            animation: popupZoom 0.5s ease-out forwards !important;
+            border: 4px solid #ff6b6b !important;
+            pointer-events: none !important;
+        }
+        @keyframes popupZoom {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+        @keyframes popupFadeOut {
+            0% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 0;
+            }
+        }
+    </style>
+    
+    <script>
+        L_NO_TOUCH = false;
+        L_DISABLE_3D = false;
+    </script>
+</head>
+<body>
+    <div class="game-controls">
+        <div class="username-display">
+            משחק: <strong>{{ username }}</strong>
+        </div>
+        <div class="realtime-score-display">
+            <div>ניקוד נוכחי:</div>
+            <div id="realtimeScore">0</div>
+        </div>
+        <button class="btn-check-score" onclick="calculateScore()">
+            <i class="fas fa-trophy me-2"></i>בדוק תוצאה
+        </button>
+        <div class="game-links">
+            <a href="{{ url_for('leaderboard') }}"><i class="fas fa-trophy"></i> לוח תוצאות</a>
+            <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> יציאה</a>
+        </div>
+    </div>
+    
+    <div class="folium-map" id="map_9fb67a21f30d7efd2c597a58896898dd"></div>
+    
+    <!-- Score Modal -->
+    <div class="modal fade score-modal" id="scoreModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-trophy me-2"></i>תוצאות המשחק
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="score-summary">
+                        <div class="total-score" id="totalScoreDisplay">0</div>
+                        <div>מתוך <span id="maxScoreDisplay">700</span> נקודות</div>
+                    </div>
+                    <div class="score-details" id="scoreDetails"></div>
+                    <div class="text-center mt-3">
+                        <button type="button" class="btn btn-primary" onclick="saveScore()">
+                            <i class="fas fa-save me-2"></i>שמור תוצאה
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            סגור
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        var correctAnswers = {};
+        correctAnswers["אילת"] = {lat: 29.5577, lng: 34.9519};
+        correctAnswers["ירושלים"] = {lat: 31.7683, lng: 35.2137};
+        correctAnswers["תל אביב"] = {lat: 32.0853, lng: 34.7818};
+        correctAnswers["חיפה"] = {lat: 32.794, lng: 34.9896};
+        correctAnswers["טבריה"] = {lat: 32.7944, lng: 35.5312};
+        correctAnswers["באר שבע"] = {lat: 31.2518, lng: 34.7913};
+        correctAnswers["חרמון"] = {lat: 33.3128, lng: 35.7877};
+        
+        var currentGameScore = 0;
+        var currentMaxScore = 0;
+        var markerStates = {}; // שמירת מצב כל מרקר: {cityName: {isClose: bool, marker: L.Marker, points: number}}
+        const CLOSE_DISTANCE = 10; // מרחק בקילומטרים לקבלת ציון מלא
+        const PERFECT_DISTANCE = 5; // מרחק בקילומטרים לבול פגיעה
+        var perfectMessages = [
+            "מושלם! 🎯",
+            "מי זה המקוצען הזה! 🏆",
+            "בול פגיעה! 🎉",
+            "מצוין! ⭐",
+            "מדויק לחלוטין! 🎊",
+            "אין עליך! 👑",
+            "מעולה! 🌟",
+            "אתה אלוף! 🥇"
+        ];
+        
+        // מערכת ניקוד משופרת - גמישה יותר
+        function calculatePoints(distance) {
+            if (distance < 5) return 100;      // בול פגיעה
+            else if (distance < 15) return 80;  // קרוב מאוד
+            else if (distance < 30) return 60;  // קרוב
+            else if (distance < 50) return 40;  // בכיוון
+            else if (distance < 100) return 20; // רחוק אבל עדיין בכיוון
+            else return 10;                      // רחוק מאוד - אבל עדיין מקבל נקודות!
+        }
+        
+        // קבלת שם העיר ממרקר
+        function getCityNameFromMarker(marker) {
+            var popup = marker.getPopup();
+            if (!popup) return "";
+            
+            var popupContent = popup.getContent();
+            var cityName = "";
+            
+            // אם זה אלמנט DOM ישירות
+            if (popupContent instanceof HTMLElement || popupContent instanceof Element) {
+                cityName = popupContent.textContent || popupContent.innerText || "";
+            } 
+            // אם זה מחרוזת HTML
+            else if (typeof popupContent === 'string') {
+                var tempDiv = document.createElement("div");
+                tempDiv.innerHTML = popupContent;
+                cityName = tempDiv.textContent || tempDiv.innerText || "";
+            } 
+            // אם זה משהו אחר, ננסה להמיר למחרוזת
+            else {
+                cityName = String(popupContent || "");
+            }
+            
+            return cityName.trim();
+        }
+        
+        // הפעלת קונפטי
+        function triggerConfetti() {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/74b74f6b-5845-456c-8db4-51fa1f3bca80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'game.html:342',message:'triggerConfetti called',data:{confettiDefined:typeof confetti !== 'undefined'},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+            // #endregion
+            if (typeof confetti !== 'undefined') {
+                var duration = 3000;
+                var animationEnd = Date.now() + duration;
+                var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 10000 };
+                
+                function randomInRange(min, max) {
+                    return Math.random() * (max - min) + min;
+                }
+                
+                var interval = setInterval(function() {
+                    var timeLeft = animationEnd - Date.now();
+                    
+                    if (timeLeft <= 0) {
+                        return clearInterval(interval);
+                    }
+                    
+                    var particleCount = 50 * (timeLeft / duration);
+                    
+                    confetti({
+                        ...defaults,
+                        particleCount: particleCount,
+                        origin: { x: randomInRange(0.1, 0.9), y: Math.random() - 0.2 },
+                        zIndex: 99999
+                    });
+                }, 250);
+            }
+        }
+        
+        // הצגת פופאפ בול פגיעה
+        function showPerfectPopup() {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/74b74f6b-5845-456c-8db4-51fa1f3bca80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'game.html:371',message:'showPerfectPopup called',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+            // #endregion
+            // הסרת פופאפ קודם אם קיים
+            var existingPopup = document.querySelector('.perfect-popup');
+            if (existingPopup) {
+                existingPopup.remove();
+            }
+            
+            // בחירת הודעה אקראית
+            var message = perfectMessages[Math.floor(Math.random() * perfectMessages.length)];
+            
+            // יצירת הפופאפ
+            var popup = document.createElement('div');
+            popup.className = 'perfect-popup';
+            popup.textContent = message;
+            document.body.appendChild(popup);
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/74b74f6b-5845-456c-8db4-51fa1f3bca80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'game.html:385',message:'perfect popup created and appended',data:{message:message,popupExists:!!popup},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+            // #endregion
+            
+            // הסרת הפופאפ אחרי 2.5 שניות
+            setTimeout(function() {
+                popup.style.animation = 'popupFadeOut 0.5s ease-out forwards';
+                setTimeout(function() {
+                    popup.remove();
+                }, 500);
+            }, 2500);
+        }
+        
+        // בדיקת מרחק ושינוי איקון
+        function checkMarkerDistance(marker) {
+            var cityName = getCityNameFromMarker(marker);
+            
+            if (!correctAnswers[cityName]) {
+                return;
+            }
+            
+            var realLoc = L.latLng(correctAnswers[cityName].lat, correctAnswers[cityName].lng);
+            var currentLoc = marker.getLatLng();
+            var dist = realLoc.distanceTo(currentLoc) / 1000;
+            
+            var isPerfect = dist < PERFECT_DISTANCE; // בול פגיעה
+            var isClose = dist < CLOSE_DISTANCE;
+            var points = isClose ? 100 : calculatePoints(dist);
+            
+            // עדכון מצב המרקר
+            if (!markerStates[cityName]) {
+                markerStates[cityName] = {marker: marker, isClose: false, isPerfect: false, points: 0};
+            }
+            
+            var wasClose = markerStates[cityName].isClose;
+            var wasPerfect = markerStates[cityName].isPerfect;
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/74b74f6b-5845-456c-8db4-51fa1f3bca80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'game.html:418',message:'before perfect check',data:{cityName:cityName,dist:dist,isPerfect:isPerfect,wasPerfect:wasPerfect,PERFECT_DISTANCE:PERFECT_DISTANCE},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+            // #endregion
+            markerStates[cityName].isClose = isClose;
+            markerStates[cityName].isPerfect = isPerfect;
+            markerStates[cityName].points = points;
+            
+            // בדיקה אם זה בול פגיעה חדש
+            if (isPerfect && !wasPerfect) {
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/74b74f6b-5845-456c-8db4-51fa1f3bca80',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'game.html:424',message:'perfect hit detected, triggering confetti and popup',data:{cityName:cityName,dist:dist},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+                // #endregion
+                triggerConfetti();
+                showPerfectPopup();
+            }
+            
+            // שינוי איקון אם המצב השתנה
+            if (isClose !== wasClose) {
+                if (isClose) {
+                    // שינוי לירוק - קרוב מספיק
+                    var greenIcon = L.AwesomeMarkers.icon({
+                        markerColor: "green",
+                        iconColor: "white",
+                        icon: "ok-sign",
+                        prefix: "glyphicon",
+                        extraClasses: "fa-rotate-0",
+                    });
+                    marker.setIcon(greenIcon);
+                    marker.getElement().classList.add('pulse-animation');
+                } else {
+                    // חזרה לאדום - רחוק מדי
+                    var redIcon = L.AwesomeMarkers.icon({
+                        markerColor: "red",
+                        iconColor: "white",
+                        icon: "question-sign",
+                        prefix: "glyphicon",
+                        extraClasses: "fa-rotate-0",
+                    });
+                    marker.setIcon(redIcon);
+                    marker.getElement().classList.remove('pulse-animation');
+                }
+            }
+            
+            // עדכון ניקוד כולל
+            updateTotalScore();
+        }
+        
+        // עדכון ניקוד כולל בזמן אמת
+        function updateTotalScore() {
+            var totalScore = 0;
+            for (var cityName in markerStates) {
+                if (markerStates[cityName].isClose) {
+                    totalScore += 100; // ציון מלא
+                } else {
+                    totalScore += markerStates[cityName].points;
+                }
+            }
+            currentGameScore = totalScore;
+            
+            // עדכון תצוגה בפאנל (אם קיים)
+            var scoreDisplay = document.getElementById('realtimeScore');
+            if (scoreDisplay) {
+                scoreDisplay.textContent = totalScore;
+            }
+        }
+        
+        function calculateScore() {
+            var totalScore = 0;
+            var maxScore = Object.keys(correctAnswers).length * 100;
+            var details = [];
+            
+            // עדכון כל המרקרים לפני חישוב
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.Marker) {
+                    checkMarkerDistance(layer);
+                }
+            });
+            
+            // שימוש במצב השמור של המרקרים
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.Marker) {
+                    var cityName = getCityNameFromMarker(layer);
+                    
+                    if (correctAnswers[cityName] && markerStates[cityName]) {
+                        var state = markerStates[cityName];
+                        var points = state.isClose ? 100 : state.points;
+                        totalScore += points;
+                        
+                        // חישוב מרחק לתצוגה
+                        var realLoc = L.latLng(correctAnswers[cityName].lat, correctAnswers[cityName].lng);
+                        var currentLoc = layer.getLatLng();
+                        var dist = realLoc.distanceTo(currentLoc) / 1000;
+                        
+                        var scoreClass = 'good';
+                        var badgeClass = 'excellent';
+                        if (points < 40) {
+                            scoreClass = 'bad';
+                            badgeClass = 'bad';
+                        } else if (points < 60) {
+                            scoreClass = 'ok';
+                            badgeClass = 'ok';
+                        } else if (points < 80) {
+                            badgeClass = 'good';
+                        }
+                        
+                        details.push({
+                            city: cityName,
+                            distance: dist,
+                            points: points,
+                            scoreClass: scoreClass,
+                            badgeClass: badgeClass
+                        });
+                    }
+                }
+            });
+            
+            currentGameScore = totalScore;
+            currentMaxScore = maxScore;
+            
+            // עדכון התצוגה
+            document.getElementById('totalScoreDisplay').textContent = totalScore;
+            document.getElementById('maxScoreDisplay').textContent = maxScore;
+            
+            var detailsHtml = '';
+            if (details.length === 0) {
+                detailsHtml = '<p style="text-align: center; color: #666;">לא נמצאו ערים</p>';
+            } else {
+                details.forEach(function(item) {
+                    detailsHtml += `
+                        <div class="city-score ${item.scoreClass}">
+                            <div>
+                                <strong>${item.city}</strong><br>
+                                <small>מרחק: ${item.distance.toFixed(1)} ק"מ</small>
+                            </div>
+                            <span class="score-badge ${item.badgeClass}">${item.points} נק'</span>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('scoreDetails').innerHTML = detailsHtml;
+            
+            // הצגת המודל
+            var modal = new bootstrap.Modal(document.getElementById('scoreModal'));
+            modal.show();
+        }
+        
+        function saveScore() {
+            fetch('{{ url_for("submit_score") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    score: currentGameScore,
+                    max_score: currentMaxScore
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('התוצאה נשמרה בהצלחה!');
+                    window.location.href = '{{ url_for("leaderboard") }}';
+                } else {
+                    alert('שגיאה בשמירת התוצאה');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('שגיאה בשמירת התוצאה');
+            });
+        }
+    </script>
+    
+    <script>
+        var map_9fb67a21f30d7efd2c597a58896898dd = L.map(
+            "map_9fb67a21f30d7efd2c597a58896898dd",
+            {
+                center: [31.5, 35.0],
+                crs: L.CRS.EPSG3857,
+                zoom: 7.5, // זום כך שיראו את כל ישראל
+                minZoom: 7,
+                maxZoom: 12,
+                zoomControl: true,
+                preferCanvas: false,
+                maxBounds: [[29.0, 34.0], [33.5, 36.0]], // גבולות ישראל
+                maxBoundsViscosity: 1.0, // לא לאפשר גלישה מחוץ לגבולות
+            }
+        );
+        
+        var map = map_9fb67a21f30d7efd2c597a58896898dd;
+        
+        // מפה לבנה לחלוטין - בלי שמות ערים, רק גיאוגרפיה מינימליסטית
+        var tile_layer_93adccb91dc82a943566b7fe69109848 = L.tileLayer(
+            "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
+            {
+                minZoom: 0,
+                maxZoom: 20,
+                maxNativeZoom: 20,
+                noWrap: false,
+                attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors &copy; <a href=\"https://carto.com/attributions\">CARTO</a>",
+                subdomains: "abcd",
+                detectRetina: false,
+                tms: false,
+                opacity: 1,
+            }
+        );
+        
+        tile_layer_93adccb91dc82a943566b7fe69109848.addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        // Marker 1 - אילת
+        var marker_73fe018ef3c2117298482f7db39d5272 = L.marker(
+            [32.0, 33.0],
+            {
+                draggable: true,
+                autoPan: true,
+                title: "אילת",
+            }
+        ).addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        var icon_c9bf88f4c3730b911fc370d9d0f4d0ae = L.AwesomeMarkers.icon({
+            markerColor: "red",
+            iconColor: "white",
+            icon: "question-sign",
+            prefix: "glyphicon",
+            extraClasses: "fa-rotate-0",
+        });
+        
+        var popup_11bd1b821a1b0c87916d87e937ecec62 = L.popup({
+            maxWidth: "100%",
+            autoClose: false,
+        });
+        
+        var html_5f670ad083a32c70a46a96733f0fe09a = $(`<div id="html_5f670ad083a32c70a46a96733f0fe09a" style="width: 100.0%; height: 100.0%;">אילת</div>`)[0];
+        popup_11bd1b821a1b0c87916d87e937ecec62.setContent(html_5f670ad083a32c70a46a96733f0fe09a);
+        
+        marker_73fe018ef3c2117298482f7db39d5272.bindPopup(popup_11bd1b821a1b0c87916d87e937ecec62).openPopup();
+        marker_73fe018ef3c2117298482f7db39d5272.setIcon(icon_c9bf88f4c3730b911fc370d9d0f4d0ae);
+        marker_73fe018ef3c2117298482f7db39d5272.on('dragend', function() { checkMarkerDistance(this); });
+        
+        // Marker 2 - ירושלים
+        var marker_c0a03451ce9a8cd8dfbb90fe6645170a = L.marker(
+            [32.3, 33.0],
+            {
+                draggable: true,
+                autoPan: true,
+                title: "ירושלים",
+            }
+        ).addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        var icon_18720170c9f0bc0efdfdedb6aa297aa9 = L.AwesomeMarkers.icon({
+            markerColor: "red",
+            iconColor: "white",
+            icon: "question-sign",
+            prefix: "glyphicon",
+            extraClasses: "fa-rotate-0",
+        });
+        
+        var popup_db0ebe803b90a0e7bb74e91f8ac0adfc = L.popup({
+            maxWidth: "100%",
+            autoClose: false,
+        });
+        
+        var html_60641635e537bb55a5423ba87805d6f1 = $(`<div id="html_60641635e537bb55a5423ba87805d6f1" style="width: 100.0%; height: 100.0%;">ירושלים</div>`)[0];
+        popup_db0ebe803b90a0e7bb74e91f8ac0adfc.setContent(html_60641635e537bb55a5423ba87805d6f1);
+        
+        marker_c0a03451ce9a8cd8dfbb90fe6645170a.bindPopup(popup_db0ebe803b90a0e7bb74e91f8ac0adfc).openPopup();
+        marker_c0a03451ce9a8cd8dfbb90fe6645170a.setIcon(icon_18720170c9f0bc0efdfdedb6aa297aa9);
+        marker_c0a03451ce9a8cd8dfbb90fe6645170a.on('dragend', function() { checkMarkerDistance(this); });
+        
+        // Marker 3 - תל אביב
+        var marker_10ab9698428d827db20715b1b198813e = L.marker(
+            [32.6, 33.0],
+            {
+                draggable: true,
+                autoPan: true,
+                title: "תל אביב",
+            }
+        ).addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        var icon_efd1c7deac5a48f7b3e6234edc0bdb58 = L.AwesomeMarkers.icon({
+            markerColor: "red",
+            iconColor: "white",
+            icon: "question-sign",
+            prefix: "glyphicon",
+            extraClasses: "fa-rotate-0",
+        });
+        
+        var popup_77b852da2b4a0bc653a6460f5d9f419c = L.popup({
+            maxWidth: "100%",
+            autoClose: false,
+        });
+        
+        var html_53a0699194b8658a9f15fc81f3c7df0e = $(`<div id="html_53a0699194b8658a9f15fc81f3c7df0e" style="width: 100.0%; height: 100.0%;">תל אביב</div>`)[0];
+        popup_77b852da2b4a0bc653a6460f5d9f419c.setContent(html_53a0699194b8658a9f15fc81f3c7df0e);
+        
+        marker_10ab9698428d827db20715b1b198813e.bindPopup(popup_77b852da2b4a0bc653a6460f5d9f419c).openPopup();
+        marker_10ab9698428d827db20715b1b198813e.setIcon(icon_efd1c7deac5a48f7b3e6234edc0bdb58);
+        marker_10ab9698428d827db20715b1b198813e.on('dragend', function() { checkMarkerDistance(this); });
+        
+        // Marker 4 - חיפה
+        var marker_0f3e8a1b35e125903bf66e4770b7eec9 = L.marker(
+            [32.9, 33.0],
+            {
+                draggable: true,
+                autoPan: true,
+                title: "חיפה",
+            }
+        ).addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        var icon_17b31d7e2d2b597aa64a4fef173d4ba0 = L.AwesomeMarkers.icon({
+            markerColor: "red",
+            iconColor: "white",
+            icon: "question-sign",
+            prefix: "glyphicon",
+            extraClasses: "fa-rotate-0",
+        });
+        
+        var popup_4b65b23c1c9228967ea18435f805b756 = L.popup({
+            maxWidth: "100%",
+            autoClose: false,
+        });
+        
+        var html_b28043a2d2983ee216f9e2fb59065378 = $(`<div id="html_b28043a2d2983ee216f9e2fb59065378" style="width: 100.0%; height: 100.0%;">חיפה</div>`)[0];
+        popup_4b65b23c1c9228967ea18435f805b756.setContent(html_b28043a2d2983ee216f9e2fb59065378);
+        
+        marker_0f3e8a1b35e125903bf66e4770b7eec9.bindPopup(popup_4b65b23c1c9228967ea18435f805b756).openPopup();
+        marker_0f3e8a1b35e125903bf66e4770b7eec9.setIcon(icon_17b31d7e2d2b597aa64a4fef173d4ba0);
+        marker_0f3e8a1b35e125903bf66e4770b7eec9.on('dragend', function() { checkMarkerDistance(this); });
+        
+        // Marker 5 - טבריה
+        var marker_a5b0606e8d680311891dffaa5c7bc341 = L.marker(
+            [33.2, 33.0],
+            {
+                draggable: true,
+                autoPan: true,
+                title: "טבריה",
+            }
+        ).addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        var icon_90154d5934a771b21adbd862a04f1bbf = L.AwesomeMarkers.icon({
+            markerColor: "red",
+            iconColor: "white",
+            icon: "question-sign",
+            prefix: "glyphicon",
+            extraClasses: "fa-rotate-0",
+        });
+        
+        var popup_70c7e75c38d3ea392d3e7d65561fd445 = L.popup({
+            maxWidth: "100%",
+            autoClose: false,
+        });
+        
+        var html_841b182cecb57681babcd23885dd3505 = $(`<div id="html_841b182cecb57681babcd23885dd3505" style="width: 100.0%; height: 100.0%;">טבריה</div>`)[0];
+        popup_70c7e75c38d3ea392d3e7d65561fd445.setContent(html_841b182cecb57681babcd23885dd3505);
+        
+        marker_a5b0606e8d680311891dffaa5c7bc341.bindPopup(popup_70c7e75c38d3ea392d3e7d65561fd445).openPopup();
+        marker_a5b0606e8d680311891dffaa5c7bc341.setIcon(icon_90154d5934a771b21adbd862a04f1bbf);
+        marker_a5b0606e8d680311891dffaa5c7bc341.on('dragend', function() { checkMarkerDistance(this); });
+        
+        // Marker 6 - באר שבע
+        var marker_866fb4be4abfad148c45c38bf2f79095 = L.marker(
+            [33.5, 33.0],
+            {
+                draggable: true,
+                autoPan: true,
+                title: "באר שבע",
+            }
+        ).addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        var icon_75885f5dccef360a1b7848c8f7cf84a3 = L.AwesomeMarkers.icon({
+            markerColor: "red",
+            iconColor: "white",
+            icon: "question-sign",
+            prefix: "glyphicon",
+            extraClasses: "fa-rotate-0",
+        });
+        
+        var popup_e985ebb19a1a0754eccfd2809d21eda8 = L.popup({
+            maxWidth: "100%",
+            autoClose: false,
+        });
+        
+        var html_7043fd6f5c448d3369e1fbdd344fe6c2 = $(`<div id="html_7043fd6f5c448d3369e1fbdd344fe6c2" style="width: 100.0%; height: 100.0%;">באר שבע</div>`)[0];
+        popup_e985ebb19a1a0754eccfd2809d21eda8.setContent(html_7043fd6f5c448d3369e1fbdd344fe6c2);
+        
+        marker_866fb4be4abfad148c45c38bf2f79095.bindPopup(popup_e985ebb19a1a0754eccfd2809d21eda8).openPopup();
+        marker_866fb4be4abfad148c45c38bf2f79095.setIcon(icon_75885f5dccef360a1b7848c8f7cf84a3);
+        marker_866fb4be4abfad148c45c38bf2f79095.on('dragend', function() { checkMarkerDistance(this); });
+        
+        // Marker 7 - חרמון
+        var marker_a973009843a441a37a685a22ea93f8f3 = L.marker(
+            [33.8, 33.0],
+            {
+                draggable: true,
+                autoPan: true,
+                title: "חרמון",
+            }
+        ).addTo(map_9fb67a21f30d7efd2c597a58896898dd);
+        
+        var icon_7ee844444cadaf9e34f0691faec56616 = L.AwesomeMarkers.icon({
+            markerColor: "red",
+            iconColor: "white",
+            icon: "question-sign",
+            prefix: "glyphicon",
+            extraClasses: "fa-rotate-0",
+        });
+        
+        var popup_87a60cefbbd3445425ae495acd71dfd3 = L.popup({
+            maxWidth: "100%",
+            autoClose: false,
+        });
+        
+        var html_3bbd3bdd7c64ed9acf66a82a6e3511f0 = $(`<div id="html_3bbd3bdd7c64ed9acf66a82a6e3511f0" style="width: 100.0%; height: 100.0%;">חרמון</div>`)[0];
+        popup_87a60cefbbd3445425ae495acd71dfd3.setContent(html_3bbd3bdd7c64ed9acf66a82a6e3511f0);
+        
+        marker_a973009843a441a37a685a22ea93f8f3.bindPopup(popup_87a60cefbbd3445425ae495acd71dfd3).openPopup();
+        marker_a973009843a441a37a685a22ea93f8f3.setIcon(icon_7ee844444cadaf9e34f0691faec56616);
+        marker_a973009843a441a37a685a22ea93f8f3.on('dragend', function() { checkMarkerDistance(this); });
+        
+        // בדיקה ראשונית של כל המרקרים
+        setTimeout(function() {
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.Marker) {
+                    checkMarkerDistance(layer);
+                }
+            });
+        }, 100);
+    </script>
+</body>
+</html>
